@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and preferences (strictly owner-isolated PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "activeWorkspaceId": { "type": "string", "maxLength": 128 },
+        "notifyOnBlocked": { "type": "boolean" },
+        "notifyOnInvite": { "type": "boolean" },
+        "themePreference": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Isolated team workspace owning projects, reviews, and usage allowances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["free", "pro"] },
+        "analysesUsed": { "type": "integer" },
+        "reportDownloadsUsed": { "type": "integer" },
+        "aiExplanationsUsed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "ownerId", "planId", "analysesUsed", "reportDownloadsUsed", "aiExplanationsUsed", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Role-based workspace membership (owner, maintainer, viewer).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["owner", "maintainer", "viewer"] },
+        "status": { "type": "string", "enum": ["active", "invited"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "role", "status", "addedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Tracked project connected manually or to a GitHub repository.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["manual", "github"] },
+        "repositoryFullName": { "type": "string", "maxLength": 160 },
+        "defaultBranch": { "type": "string", "maxLength": 100 },
+        "latestRevision": { "type": "string", "maxLength": 64 },
+        "latestOutcome": { "type": "string", "enum": ["Blocked", "Incomplete", "Ready for human sign-off"] },
+        "archived": { "type": "boolean" },
+        "reviewCount": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "workspaceId", "ownerId", "name", "mode", "archived", "reviewCount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ReviewSnapshot": {
+      "title": "ReviewSnapshot",
+      "description": "Immutable-versioned commit/revision release review with 40 control decisions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "revision": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "catalogVersion": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "methodologyVersion": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "isSample": { "type": "boolean" },
+        "version": { "type": "integer" },
+        "scopeNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "workspaceId", "ownerId", "projectName", "revision", "catalogVersion", "methodologyVersion", "isSample", "version", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only user profile and preferences."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "Workspace" },
+      "description": "Team workspaces with owner isolation and usage counters."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "WorkspaceMember" },
+      "description": "Workspace member roles (owner, maintainer, viewer)."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Manual and GitHub-connected projects scoped to workspace owner/members."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "ReviewSnapshot" },
+      "description": "Commit-specific release reviews containing 40 structured control decisions."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ShipCheck",
+  "description": "Evidence-backed release review and repository readiness platform for engineering teams shipping through GitHub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

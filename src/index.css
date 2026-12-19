@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink: #101128;
+  --color-porcelain: #FAF9F5;
+  --color-cobalt: #3545E8;
+  --color-cobalt-hover: #2836C9;
+  --color-line: #E0DFD8;
+  --color-line-dark: #252742;
+}
+
+:root {
+  color-scheme: light;
+  --sc-bg: #FAF9F5;
+  --sc-surface: #FFFFFF;
+  --sc-surface-muted: #F2F1EB;
+  --sc-ink: #101128;
+  --sc-ink-muted: #46485E;
+  --sc-border: #DCDAD0;
+  --sc-cobalt: #3545E8;
+  --sc-cobalt-contrast: #FAF9F5;
+}
+
+.dark {
+  color-scheme: dark;
+  --sc-bg: #0B0C1C;
+  --sc-surface: #12142B;
+  --sc-surface-muted: #181B36;
+  --sc-ink: #FAF9F5;
+  --sc-ink-muted: #B6B9D1;
+  --sc-border: #262947;
+  --sc-cobalt: #5262FF;
+  --sc-cobalt-contrast: #FAF9F5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--sc-bg);
+    color: var(--sc-ink);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Accessible 3px Cobalt focus outline per ShipCheck design system */
+  :focus-visible {
+    outline: 3px solid var(--sc-cobalt);
+    outline-offset: 3px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes flowPulse {
+  0% {
+    stroke-dashoffset: 36;
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+}
+
+.flow-line-animated {
+  stroke-dasharray: 6 6;
+  animation: flowPulse 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-line-animated {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.7;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #101128 !important;
+  }
+  header, nav, footer, .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  a[href]::after {
+    content: "";
+  }
+}

@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function validDocId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function matchesUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function ownsWorkspace(workspaceId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function checkUserSchema(d) {
+      return d.uid is string && d.uid == request.auth.uid && d.uid.size() <= 128 &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 160 &&
+        d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 80 &&
+        (!('activeWorkspaceId' in d) || (d.activeWorkspaceId is string && d.activeWorkspaceId.size() <= 128)) &&
+        (!('notifyOnBlocked' in d) || d.notifyOnBlocked is bool) &&
+        (!('notifyOnInvite' in d) || d.notifyOnInvite is bool) &&
+        (!('themePreference' in d) || d.themePreference in ['light', 'dark']) &&
+        d.createdAt is string && d.createdAt.size() <= 40 &&
+        d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+
+    function checkWorkspaceSchema(d) {
+      return d.id is string && d.id.size() >= 1 && d.id.size() <= 128 &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 80 &&
+        d.slug is string && d.slug.size() >= 1 && d.slug.size() <= 80 &&
+        d.ownerId is string && d.ownerId.size() >= 1 && d.ownerId.size() <= 128 &&
+        d.planId in ['free', 'pro'] &&
+        d.analysesUsed is int && d.analysesUsed >= 0 && d.analysesUsed <= 100000 &&
+        d.reportDownloadsUsed is int && d.reportDownloadsUsed >= 0 && d.reportDownloadsUsed <= 100000 &&
+        d.aiExplanationsUsed is int && d.aiExplanationsUsed >= 0 && d.aiExplanationsUsed <= 100000 &&
+        d.createdAt is string && d.createdAt.size() <= 40 &&
+        d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+
+    function checkMemberSchema(d) {
+      return d.userId is string && d.userId.size() >= 1 && d.userId.size() <= 128 &&
+        d.email is string && d.email.size() >= 3 && d.email.size() <= 160 &&
+        d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 80 &&
+        d.role in ['owner', 'maintainer', 'viewer'] &&
+        d.status in ['active', 'invited'] &&
+        d.addedAt is string && d.addedAt.size() <= 40;
+    }
+
+    function checkProjectSchema(d) {
+      return d.id is string && d.id.size() >= 1 && d.id.size() <= 128 &&
+        d.workspaceId is string && d.workspaceId.size() >= 1 && d.workspaceId.size() <= 128 &&
+        d.ownerId is string && d.ownerId.size() >= 1 && d.ownerId.size() <= 128 &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 80 &&
+        d.mode in ['manual', 'github'] &&
+        (!('repositoryFullName' in d) || (d.repositoryFullName is string && d.repositoryFullName.size() <= 160)) &&
+        (!('defaultBranch' in d) || (d.defaultBranch is string && d.defaultBranch.size() <= 100)) &&
+        (!('latestRevision' in d) || (d.latestRevision is string && d.latestRevision.size() <= 64)) &&
+        (!('latestOutcome' in d) || d.latestOutcome in ['Blocked', 'Incomplete', 'Ready for human sign-off']) &&
+        (!('latestReviewId' in d) || (d.latestReviewId is string && d.latestReviewId.size() <= 128)) &&
+        (!('lastReviewAt' in d) || (d.lastReviewAt is string && d.lastReviewAt.size() <= 40)) &&
+        (!('lastSyncAt' in d) || (d.lastSyncAt is string && d.lastSyncAt.size() <= 40)) &&
+        d.archived is bool &&
+        d.reviewCount is int && d.reviewCount >= 0 && d.reviewCount <= 100000 &&
+        d.createdBy is string && d.createdBy.size() >= 1 && d.createdBy.size() <= 128 &&
+        d.createdAt is string && d.createdAt.size() <= 40 &&
+        d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+
+    function checkReviewSchema(d) {
+      return d.id is string && d.id.size() >= 1 && d.id.size() <= 128 &&
+        d.projectId is string && d.projectId.size() >= 1 && d.projectId.size() <= 128 &&
+        d.workspaceId is string && d.workspaceId.size() >= 1 && d.workspaceId.size() <= 128 &&
+        d.ownerId is string && d.ownerId.size() >= 1 && d.ownerId.size() <= 128 &&
+        d.projectName is string && d.projectName.size() >= 1 && d.projectName.size() <= 80 &&
+        (!('repositoryFullName' in d) || (d.repositoryFullName is string && d.repositoryFullName.size() <= 160)) &&
+        (!('branch' in d) || (d.branch is string && d.branch.size() <= 100)) &&
+        d.revision is string && d.revision.size() >= 1 && d.revision.size() <= 64 &&
+        d.catalogVersion is string && d.catalogVersion.size() >= 1 && d.catalogVersion.size() <= 16 &&
+        d.methodologyVersion is string && d.methodologyVersion.size() >= 1 && d.methodologyVersion.size() <= 16 &&
+        d.isSample is bool &&
+        d.version is int && d.version >= 1 &&
+        d.scopeNotes is string && d.scopeNotes.size() <= 2000 &&
+        d.checks is map &&
+        d.history is list && d.history.size() <= 500 &&
+        d.workflowRuns is list && d.workflowRuns.size() <= 50 &&
+        d.limitations is list && d.limitations.size() <= 50 &&
+        d.createdAt is string && d.createdAt.size() <= 40 &&
+        d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if validDocId(userId) && matchesUser(userId);
+      allow create: if validDocId(userId) && matchesUser(userId) &&
+        checkUserSchema(request.resource.data) &&
+        request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'activeWorkspaceId', 'notifyOnBlocked', 'notifyOnInvite', 'themePreference', 'createdAt', 'updatedAt']);
+      allow update: if validDocId(userId) && matchesUser(userId) &&
+        checkUserSchema(request.resource.data) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'activeWorkspaceId', 'notifyOnBlocked', 'notifyOnInvite', 'themePreference', 'updatedAt']);
+      allow delete: if validDocId(userId) && matchesUser(userId);
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if validDocId(workspaceId) && signedIn() && resource.data.ownerId == request.auth.uid;
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if validDocId(workspaceId) && signedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.planId == 'free' &&
+        request.resource.data.analysesUsed == 0 &&
+        request.resource.data.reportDownloadsUsed == 0 &&
+        request.resource.data.aiExplanationsUsed == 0 &&
+        checkWorkspaceSchema(request.resource.data) &&
+        request.resource.data.keys().hasAll(['id', 'name', 'slug', 'ownerId', 'planId', 'analysesUsed', 'reportDownloadsUsed', 'aiExplanationsUsed', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'name', 'slug', 'ownerId', 'planId', 'analysesUsed', 'reportDownloadsUsed', 'aiExplanationsUsed', 'createdAt', 'updatedAt']);
+      allow update: if validDocId(workspaceId) && signedIn() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.planId == resource.data.planId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        checkWorkspaceSchema(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'slug', 'analysesUsed', 'reportDownloadsUsed', 'aiExplanationsUsed', 'updatedAt']);
+      allow delete: if validDocId(workspaceId) && signedIn() && resource.data.ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        allow get: if validDocId(workspaceId) && validDocId(memberId) && ownsWorkspace(workspaceId);
+        allow list: if validDocId(workspaceId) && ownsWorkspace(workspaceId);
+        allow create: if validDocId(workspaceId) && validDocId(memberId) &&
+          ownsWorkspace(workspaceId) &&
+          checkMemberSchema(request.resource.data) &&
+          request.resource.data.keys().hasAll(['userId', 'email', 'displayName', 'role', 'status', 'addedAt']) &&
+          request.resource.data.keys().hasOnly(['userId', 'email', 'displayName', 'role', 'status', 'addedAt']);
+        allow update: if validDocId(workspaceId) && validDocId(memberId) &&
+          ownsWorkspace(workspaceId) &&
+          checkMemberSchema(request.resource.data) &&
+          request.resource.data.userId == resource.data.userId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'status', 'displayName']);
+        allow delete: if validDocId(workspaceId) && validDocId(memberId) &&
+          ownsWorkspace(workspaceId) && memberId != request.auth.uid;
+      }
+    }
+
+    match /projects/{projectId} {
+      allow get: if validDocId(projectId) && signedIn() && resource.data.ownerId == request.auth.uid;
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if validDocId(projectId) && signedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.createdBy == request.auth.uid &&
+        checkProjectSchema(request.resource.data) &&
+        ownsWorkspace(request.resource.data.workspaceId) &&
+        request.resource.data.keys().hasAll(['id', 'workspaceId', 'ownerId', 'name', 'mode', 'archived', 'reviewCount', 'createdBy', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'workspaceId', 'ownerId', 'name', 'mode', 'repositoryFullName', 'defaultBranch', 'latestRevision', 'latestOutcome', 'latestReviewId', 'lastReviewAt', 'lastSyncAt', 'archived', 'reviewCount', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if validDocId(projectId) && signedIn() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.workspaceId == resource.data.workspaceId &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        checkProjectSchema(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'mode', 'repositoryFullName', 'defaultBranch', 'latestRevision', 'latestOutcome', 'latestReviewId', 'lastReviewAt', 'lastSyncAt', 'archived', 'reviewCount', 'updatedAt']);
+      allow delete: if validDocId(projectId) && signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if validDocId(reviewId) && signedIn() && resource.data.ownerId == request.auth.uid;
+      allow list: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if validDocId(reviewId) && signedIn() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        checkReviewSchema(request.resource.data) &&
+        ownsWorkspace(request.resource.data.workspaceId) &&
+        request.resource.data.keys().hasAll(['id', 'projectId', 'workspaceId', 'ownerId', 'projectName', 'revision', 'catalogVersion', 'methodologyVersion', 'isSample', 'version', 'scopeNotes', 'checks', 'history', 'workflowRuns', 'limitations', 'createdAt', 'updatedAt']) &&
+        request.resource.data.keys().hasOnly(['id', 'projectId', 'workspaceId', 'ownerId', 'projectName', 'repositoryFullName', 'branch', 'revision', 'catalogVersion', 'methodologyVersion', 'isSample', 'version', 'scopeNotes', 'checks', 'history', 'workflowRuns', 'limitations', 'lastAiExplanation', 'createdAt', 'updatedAt']);
+      allow update: if validDocId(reviewId) && signedIn() &&
+        resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.workspaceId == resource.data.workspaceId &&
+        request.resource.data.projectId == resource.data.projectId &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        checkReviewSchema(request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision', 'version', 'scopeNotes', 'checks', 'history', 'workflowRuns', 'limitations', 'lastAiExplanation', 'updatedAt']);
+      allow delete: if validDocId(reviewId) && signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
